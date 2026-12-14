@@ -1,1 +1,619 @@
-11010
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WATU SIM - L'excellence à crédit</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --orange-watu: #FF6B00;
+            --cyan-tech: #00E5FF;
+            --bleu-nuit: #0A0F1C;
+            --glass-bg: rgba(255, 255, 255, 0.08);
+        }
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--bleu-nuit);
+            color: #ffffff;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        /* FOND ASSOMBRI UNIQUEMENT POUR L'ACCUEIL ET LE DÉTAIL */
+        #accueil-page, #product-page {
+            /* Le linear-gradient assombrit l'image pour faire ressortir le produit */
+            background-image: linear-gradient(rgba(10, 15, 28, 0.95), rgba(10, 15, 28, 0.95)), url('https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?q=80&w=2070&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            position: relative;
+        }
+
+        /* OVERLAY GLOBAL */
+        .overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(10, 15, 28, 0.85);
+            z-index: -1;
+            backdrop-filter: blur(12px);
+        }
+
+        /* --- SOCLE CYAN/BLANC --- */
+        .card-halo, .detail-halo {
+            background: radial-gradient(ellipse at center, rgba(0, 229, 255, 0.8) 0%, rgba(255, 255, 255, 0.1) 50%, transparent 70%);
+            border-radius: 50%;
+            box-shadow: 0 10px 40px rgba(0, 229, 255, 0.5), inset 0 0 20px rgba(255,255,255,0.6);
+            transform: perspective(400px) rotateX(70deg);
+            border: 1px solid rgba(0, 229, 255, 0.6);
+            z-index: 1;
+            position: absolute;
+        }
+
+        .card-halo {
+            bottom: 10px; width: 140px; height: 40px;
+            transform: perspective(300px) rotateX(60deg);
+        }
+
+        .detail-halo {
+            bottom: 20px; width: 260px; height: 70px;
+            transform: perspective(500px) rotateX(70deg);
+            border-width: 2px;
+        }
+
+        /* --- ANIMATION (Uniquement le flottement, ZÉRO APPARITION) --- */
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+        .floating {
+            animation: float 4s ease-in-out infinite;
+        }
+
+        @keyframes pulse-btn {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 107, 0, 0.7); }
+            50% { transform: scale(1.05); box-shadow: 0 0 0 15px rgba(255, 107, 0, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 107, 0, 0); }
+        }
+        .btn-pulse {
+            animation: pulse-btn 2s infinite;
+        }
+
+        .portal-overlay {
+            position: fixed;
+            top: 50%; left: 50%;
+            width: 10px; height: 10px;
+            background: radial-gradient(circle, #000 40%, var(--orange-watu) 100%);
+            border-radius: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            z-index: 9999;
+            pointer-events: none;
+            opacity: 0;
+            transition: transform 0.8s cubic-bezier(0.7, 0, 0.3, 1), opacity 0.3s;
+        }
+        .portal-overlay.active {
+            transform: translate(-50%, -50%) scale(300);
+            opacity: 1;
+        }
+
+        .page {
+            display: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        .page.active {
+            display: block;
+            opacity: 1;
+        }
+
+        /* --- PAGE 1 : ACCUEIL (VIDÉO CORRIGÉE) --- */
+        #accueil-page {
+            height: 100vh;
+            overflow: hidden;
+        }
+        .video-background {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 1;
+            overflow: hidden;
+        }
+        /* Forcer la vidéo à prendre tout l'écran sans bandes noires */
+        .video-background iframe {
+            position: absolute;
+            top: 50%; left: 50%;
+            width: 100vw; height: 100vh;
+            transform: translate(-50%, -50%) scale(1.3);
+            object-fit: cover;
+        }
+        .video-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(10, 15, 28, 0.6);
+            z-index: 2;
+        }
+
+        /* --- PAGE 2 : CATALOGUE --- */
+        #catalogue-page {
+            background-color: var(--bleu-nuit); /* Fond sombre uni pour le catalogue */
+        }
+
+        .product-card {
+            background: var(--glass-bg);
+            border-radius: 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden; 
+            backdrop-filter: blur(10px);
+        }
+        .product-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--cyan-tech);
+            box-shadow: 0 20px 40px rgba(0, 229, 255, 0.15);
+        }
+
+        .image-stage {
+            position: relative;
+            height: 240px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            margin-bottom: 1rem;
+            padding-bottom: 20px;
+        }
+
+        .phone-img {
+            height: 200px;
+            width: auto;
+            max-width: 100%;
+            object-fit: contain;
+            position: relative;
+            z-index: 2;
+            filter: drop-shadow(0 15px 15px rgba(0,0,0,0.5));
+        }
+
+        /* --- PAGE 3 : DÉTAILS (ZÉRO DÉLAI) --- */
+        .details-view {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 5rem 1rem 2rem 1rem;
+            gap: 2rem;
+            flex-direction: column;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        @media (min-width: 900px) {
+            .details-view { flex-direction: row; padding: 2rem; }
+        }
+
+        .image-container {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            position: relative;
+            width: 100%;
+            height: 450px;
+            padding-bottom: 50px;
+        }
+
+        .detail-img {
+            width: 100%;
+            max-width: 320px;
+            position: relative;
+            z-index: 2;
+            filter: drop-shadow(0 25px 25px rgba(0,0,0,0.6));
+            /* Apparition instantanée, juste le flottement */
+            animation: float 4s ease-in-out infinite;
+        }
+
+        .text-container {
+            flex: 1;
+            width: 100%;
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 1.5rem;
+            border-radius: 1.5rem;
+            /* Zéro délai, zéro opacity 0 */
+        }
+
+        .spec-item {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 0.6rem 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9rem;
+            color: #cbd5e1;
+        }
+        
+        .spec-item i { color: var(--cyan-tech); } 
+        .spec-item span:last-child { color: #ffffff; }
+
+        .price-boxes {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        .price-box {
+            flex: 1 1 30%;
+            min-width: 80px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 0.5rem;
+            border-radius: 0.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .price-title {
+            font-size: 9px;
+            color: #cbd5e1;
+            font-weight: 700;
+            text-transform: uppercase;
+            margin-bottom: 2px;
+        }
+        .price-value {
+            font-size: 0.9rem;
+            font-weight: 900;
+            color: #ffffff;
+            word-break: break-word;
+        }
+
+        .btn-commander {
+            background-color: var(--orange-watu);
+            color: white;
+            font-weight: 800;
+            border-radius: 9999px;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-commander:hover { background-color: #E65C00; transform: scale(1.02); }
+
+        .whatsapp-float {
+            position: fixed; width: 60px; height: 60px; bottom: 30px; right: 30px;
+            background-color: #25d366; color: #FFF; border-radius: 50px;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 10px 25px rgba(37, 211, 102, 0.4);
+            z-index: 100; transition: all 0.3s ease;
+        }
+        .whatsapp-float:hover { transform: scale(1.1); }
+    </style>
+</head>
+<body>
+
+    <div class="overlay"></div>
+    <div id="portal" class="portal-overlay"></div>
+
+    <audio id="bg-music" loop>
+        <source src="https://cdn.pixabay.com/download/audio/2022/05/27/audio_1808fbf07a.mp3?filename=lofi-study-112191.mp3" type="audio/mpeg">
+    </audio>
+
+    <header id="main-header" class="fixed top-0 w-full bg-black/50 backdrop-blur-md z-50 border-b border-white/10 hidden">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
+            <button onclick="goToPage('catalogue-page')" class="text-slate-300 hover:text-[var(--cyan-tech)] transition text-sm font-semibold flex items-center">
+                <i class="fa-solid fa-chevron-left mr-1"></i> Retour
+            </button>
+            <div class="text-xl font-extrabold tracking-tight cursor-pointer text-white" onclick="goToPage('accueil-page')">
+                WATU <span class="text-[var(--orange-watu)]">SIM</span>
+            </div>
+            <a href="https://wa.me/243992804148" target="_blank" class="bg-[var(--orange-watu)] text-white px-4 py-1.5 rounded-full text-xs font-bold shadow hover:bg-[#E65C00] transition">
+                <i class="fa-brands fa-whatsapp mr-1"></i> Contacter
+            </a>
+        </div>
+    </header>
+
+    <!-- PAGE 1 : ACCUEIL AVEC VIDÉO -->
+    <main id="accueil-page" class="page active">
+        <div class="video-background">
+            <!-- Vidéo YouTube intégrée avec l'ID extrait -->
+            <iframe src="https://www.youtube.com/embed/8VTgIcwAW-Y?autoplay=1&mute=1&loop=1&playlist=8VTgIcwAW-Y&controls=0&showinfo=0&rel=0&iv_load_policy=3&playsinline=1" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+        </div>
+        <div class="video-overlay"></div>
+
+        <div class="relative z-10 h-full flex flex-col items-center justify-center text-center px-6 py-20">
+            <div class="max-w-4xl w-full">
+                <div class="inline-flex items-center gap-2 bg-white/10 text-white border border-white/20 font-bold px-4 py-1.5 rounded-full text-xs mb-6 backdrop-blur-sm">
+                    <i class="fa-solid fa-credit-card text-[var(--cyan-tech)]"></i> L'opportunité d'un nouveau départ
+                </div>
+                
+                <h1 class="text-4xl md:text-5xl font-black text-white mb-6 leading-tight drop-shadow-2xl">
+                    Le smartphone de vos rêves, <br>
+                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-[var(--orange-watu)] to-yellow-400">sans freiner votre élan.</span>
+                </h1>
+                
+                <button onclick="triggerPortal(event)" class="btn-commander btn-pulse px-8 py-3.5 text-base shadow-2xl mb-12">
+                    Découvrir nos offres
+                </button>
+
+                <div class="bg-black/40 backdrop-blur-md border border-white/10 p-6 md:p-8 rounded-3xl text-left relative overflow-hidden">
+                    <i class="fa-solid fa-quote-left absolute top-4 left-4 text-4xl text-[var(--orange-watu)]/30"></i>
+                    <div class="relative z-10 text-slate-200 text-sm md:text-base leading-relaxed space-y-4">
+                        <p class="font-bold text-white text-lg">🌟 Un mot du fondateur :</p>
+                        <p>Nous voici au début d'une nouvelle semaine et d'un nouveau mois. Un nouveau mois, c'est une nouvelle opportunité, un nouveau départ et une nouvelle occasion de réaliser nos objectifs.</p>
+                        <p>Chers membres de la famille Watu Sim, ne laissons ni les difficultés, ni les échecs du passé, ni le découragement freiner notre élan. Gardons la foi, cultivons la discipline, travaillons avec détermination et avançons ensemble vers nos ambitions.</p>
+                        <p>La réussite ne vient pas seulement de ce que nous souhaitons accomplir, mais surtout de ce que nous faisons chaque jour pour y arriver.</p>
+                        <p class="text-[var(--orange-watu)] font-bold text-right mt-4">🚀 WATU SIM, ENSEMBLE POUR AVANCER, ENSEMBLE POUR RÉUSSIR !</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- PAGE 2 : CATALOGUE -->
+    <main id="catalogue-page" class="page pt-24 pb-20 min-h-screen">
+        <div class="max-w-5xl mx-auto px-4">
+            
+            <div class="text-center mb-10 px-4">
+                <h2 class="text-3xl font-black mb-3 text-white">Nos téléphones disponibles</h2>
+                <p class="text-slate-300 text-sm leading-relaxed max-w-2xl mx-auto">
+                    Tous nos modèles sont proposés en <strong class="text-[var(--orange-watu)]">achat à crédit</strong>. 
+                    Versez votre caution et payez le reste selon vos moyens.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                
+                <!-- CARTE 1 : A07 64GB -->
+                <div class="product-card p-4 flex flex-col" onclick="openProduct('A07', '64GB + 4GB RAM', '300,46', '28', '6.98', '0.99', '9 Mois', 'Octa-core 6nm', '5000 mAh', '50 MP + 2 MP', '6.7 pouces 90Hz', 'https://i.postimg.cc/NfrZcXYN/In-Shot-20261208-064250615.png')">
+                    <div class="absolute top-4 right-4 z-10 bg-cyan-500/20 text-[var(--cyan-tech)] text-[10px] font-bold px-2 py-1 rounded-full border border-cyan-500/30 backdrop-blur-sm">En Stock</div>
+                    
+                    <div class="image-stage">
+                        <div class="card-halo"></div>
+                        <img src="https://i.postimg.cc/NfrZcXYN/In-Shot-20261208-064250615.png" alt="A07 64GB" class="phone-img floating">
+                    </div>
+                    
+                    <h3 class="text-lg font-bold text-center text-white">Galaxy A07</h3>
+                    <p class="text-center text-slate-400 text-xs mb-4">64GB + 4GB RAM</p>
+                    <div class="bg-black/30 p-3 rounded-xl text-center mt-auto border border-white/5">
+                        <p class="text-[10px] text-slate-400 uppercase font-bold">Prix Total</p>
+                        <p class="text-xl font-black text-[var(--orange-watu)]">300,46 $</p>
+                        <p class="text-[11px] font-bold text-slate-300 mt-1">Caution: 28$ | 9 Mois</p>
+                    </div>
+                </div>
+
+                <!-- CARTE 2 : A07 128GB -->
+                <div class="product-card p-4 flex flex-col" onclick="openProduct('A07', '128GB + 4GB RAM', '345,24', '35', '7.96', '1.13', '9 Mois', 'Octa-core 6nm', '5000 mAh', '50 MP + 2 MP', '6.7 pouces 90Hz', 'https://i.postimg.cc/Qt4vXkHP/In-Shot-20261208-064210683.png')">
+                    <div class="absolute top-4 right-4 z-10 bg-cyan-500/20 text-[var(--cyan-tech)] text-[10px] font-bold px-2 py-1 rounded-full border border-cyan-500/30 backdrop-blur-sm">En Stock</div>
+                    
+                    <div class="image-stage">
+                        <div class="card-halo"></div>
+                        <img src="https://i.postimg.cc/Qt4vXkHP/In-Shot-20261208-064210683.png" alt="A07 128GB" class="phone-img floating" style="animation-delay: 0.2s;">
+                    </div>
+                    
+                    <h3 class="text-lg font-bold text-center text-white">Galaxy A07 (128GB)</h3>
+                    <p class="text-center text-slate-400 text-xs mb-4">128GB + 4GB RAM</p>
+                    <div class="bg-black/30 p-3 rounded-xl text-center mt-auto border border-white/5">
+                        <p class="text-[10px] text-slate-400 uppercase font-bold">Prix Total</p>
+                        <p class="text-xl font-black text-[var(--orange-watu)]">345,24 $</p>
+                        <p class="text-[11px] font-bold text-slate-300 mt-1">Caution: 35$ | 9 Mois</p>
+                    </div>
+                </div>
+
+                <!-- CARTE 3 : A07s -->
+                <div class="product-card p-4 flex flex-col" onclick="openProduct('A07s', '64GB + 4GB RAM', '342,33', '28', '6.04', '0.86', '12 Mois', 'MediaTek Helio G99+', '5000 mAh', '50 MP + 2 MP', '6.7 pouces 90Hz', 'https://i.postimg.cc/BQLfnycf/In-Shot-20261208-064150454.png')">
+                    <div class="absolute top-4 right-4 z-10 bg-cyan-500/20 text-[var(--cyan-tech)] text-[10px] font-bold px-2 py-1 rounded-full border border-cyan-500/30 backdrop-blur-sm">Nouveau</div>
+                    
+                    <div class="image-stage">
+                        <div class="card-halo"></div>
+                        <img src="https://i.postimg.cc/BQLfnycf/In-Shot-20261208-064150454.png" alt="A07s" class="phone-img floating" style="animation-delay: 0.4s;">
+                    </div>
+                    
+                    <h3 class="text-lg font-bold text-center text-white">Galaxy A07s</h3>
+                    <p class="text-center text-slate-400 text-xs mb-4">64GB + 4GB RAM</p>
+                    <div class="bg-black/30 p-3 rounded-xl text-center mt-auto border border-white/5">
+                        <p class="text-[10px] text-slate-400 uppercase font-bold">Prix Total</p>
+                        <p class="text-xl font-black text-[var(--orange-watu)]">342,33 $</p>
+                        <p class="text-[11px] font-bold text-slate-300 mt-1">Caution: 28$ | 12 Mois</p>
+                    </div>
+                </div>
+
+                <!-- CARTE 4 : A17 -->
+                <div class="product-card p-4 flex flex-col" onclick="openProduct('A17', '128GB + 6GB RAM', 'Sur demande', 'Sur demande', 'Sur demande', 'Sur demande', 'À définir', 'Exynos 1330', '5000 mAh', 'Triple 50 MP', '6.7 pouces AMOLED', 'https://i.postimg.cc/13h25z3t/In-Shot-20261208-065109004.png')">
+                    <div class="absolute top-4 right-4 z-10 bg-cyan-500/20 text-[var(--cyan-tech)] text-[10px] font-bold px-2 py-1 rounded-full border border-cyan-500/30 backdrop-blur-sm">Premium</div>
+                    
+                    <div class="image-stage">
+                        <div class="card-halo"></div>
+                        <img src="https://i.postimg.cc/13h25z3t/In-Shot-20261208-065109004.png" alt="A17" class="phone-img floating" style="animation-delay: 0.6s;">
+                    </div>
+                    
+                    <h3 class="text-lg font-bold text-center text-white">Galaxy A17</h3>
+                    <p class="text-center text-slate-400 text-xs mb-4">128GB + 6GB RAM</p>
+                    <div class="bg-black/30 p-3 rounded-xl text-center mt-auto border border-white/5">
+                        <p class="text-[10px] text-slate-400 uppercase font-bold">Prix Total</p>
+                        <p class="text-lg font-black text-[var(--orange-watu)]">Sur demande</p>
+                        <p class="text-[11px] font-bold text-slate-300 mt-1">Garantie 24 Mois</p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- PAGE 3 : DÉTAILS -->
+    <main id="product-page" class="page pt-20 min-h-screen">
+        <div class="details-view">
+            
+            <div class="image-container">
+                <div class="detail-halo"></div>
+                <img id="p-img" src="" alt="Téléphone" class="detail-img">
+            </div>
+
+            <div class="text-container">
+                <div class="inline-flex items-center gap-2 bg-orange-500/20 text-[var(--orange-watu)] font-bold px-3 py-1 rounded-full text-xs mb-4 border border-orange-500/30 backdrop-blur-sm">
+                    <i class="fa-solid fa-file-invoice-dollar"></i> Achat par crédit
+                </div>
+                <h1 id="p-title" class="text-3xl font-black mb-1 text-white">Galaxy A07</h1>
+                <p id="p-storage" class="text-sm text-slate-400 mb-4 font-light">64GB + 4GB RAM</p>
+
+                <p class="text-slate-300 mb-4 italic text-xs border-l-2 border-[var(--orange-watu)] pl-2">
+                    "Le compagnon idéal pour votre quotidien. Une batterie longue durée et un appareil photo de qualité professionnelle."
+                </p>
+
+                <div class="space-y-0 mb-4">
+                    <div class="spec-item">
+                        <span class="font-medium"><i class="fa-solid fa-microchip mr-2 w-4"></i>Processeur</span> 
+                        <span id="p-cpu" class="font-bold">-</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="font-medium"><i class="fa-solid fa-battery-full mr-2 w-4"></i>Batterie</span> 
+                        <span id="p-battery" class="font-bold">-</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="font-medium"><i class="fa-solid fa-camera mr-2 w-4"></i>Appareil Photo</span> 
+                        <span id="p-camera" class="font-bold">-</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="font-medium"><i class="fa-solid fa-mobile-screen mr-2 w-4"></i>Écran</span> 
+                        <span id="p-screen" class="font-bold">-</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="font-medium"><i class="fa-solid fa-calendar-days mr-2 w-4"></i>Durée du crédit</span> 
+                        <span id="p-duration" class="font-bold">-</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="font-medium"><i class="fa-solid fa-shield-check mr-2 w-4"></i>Garantie</span> 
+                        <span class="font-bold">Officielle</span>
+                    </div>
+                </div>
+
+                <div class="bg-black/30 border border-white/10 p-4 rounded-xl mb-4 backdrop-blur-sm">
+                    <p class="text-[10px] text-slate-400 uppercase tracking-widest font-bold mb-1">Prix Total</p>
+                    <p class="text-3xl font-black text-[var(--orange-watu)] mb-3"><span id="p-price">-</span> <span id="p-currency">$</span></p>
+                    
+                    <div class="price-boxes">
+                        <div class="price-box">
+                            <p class="price-title">Caution</p>
+                            <p class="price-value"><span id="p-deposit">-</span> <span id="p-dep-currency">$</span></p>
+                        </div>
+                        <div class="price-box">
+                            <p class="price-title">Par sem.</p>
+                            <p class="price-value"><span id="p-weekly">-</span> <span id="p-week-currency">$</span></p>
+                        </div>
+                        <div class="price-box">
+                            <p class="price-title">Par jour</p>
+                            <p class="price-value"><span id="p-daily">-</span> <span id="p-daily-currency">$</span></p>
+                        </div>
+                    </div>
+                </div>
+
+                <a id="p-whatsapp" href="#" target="_blank" class="btn-commander w-full py-3 text-sm shadow-xl shadow-orange-500/20 block text-center">
+                    <i class="fa-brands fa-whatsapp mr-1"></i> Commander sur WhatsApp
+                </a>
+            </div>
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="w-full py-4 text-center relative z-10 border-t border-white/10 bg-black/40 backdrop-blur-sm mt-auto">
+        <p class="text-xs text-slate-400 tracking-widest uppercase font-semibold">
+            © WATU SIM - Kinshasa
+        </p>
+    </footer>
+
+    <a href="https://wa.me/243992804148" target="_blank" id="wa-float" class="whatsapp-float">
+        <i class="fa-brands fa-whatsapp text-3xl"></i>
+    </a>
+
+    <script>
+        function triggerPortal(e) {
+            const btn = e.currentTarget;
+            const circle = document.createElement('span');
+            const diameter = Math.max(btn.clientWidth, btn.clientHeight);
+            const radius = diameter / 2;
+            circle.style.width = circle.style.height = `${diameter}px`;
+            circle.style.left = `${e.clientX - btn.offsetLeft - radius}px`;
+            circle.style.top = `${e.clientY - btn.offsetTop - radius}px`;
+            circle.classList.add('ripple');
+            
+            const ripple = btn.getElementsByClassName('ripple')[0];
+            if (ripple) { ripple.remove(); }
+            btn.appendChild(circle);
+
+            const music = document.getElementById('bg-music');
+            music.volume = 0.3; 
+            music.play().catch(e => console.log("Audio bloqué"));
+
+            const portal = document.getElementById('portal');
+            portal.classList.add('active');
+
+            setTimeout(() => {
+                goToPage('catalogue-page');
+                setTimeout(() => {
+                    portal.classList.remove('active');
+                }, 500);
+            }, 600); 
+        }
+
+        function goToPage(pageId) {
+            document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            
+            const header = document.getElementById('main-header');
+            const waFloat = document.getElementById('wa-float');
+
+            if (pageId === 'accueil-page') {
+                header.classList.add('hidden');
+                waFloat.style.display = 'flex'; 
+            } else {
+                header.classList.remove('hidden');
+                waFloat.style.display = 'none'; 
+            }
+            
+            window.scrollTo(0, 0);
+        }
+
+        function openProduct(title, storage, price, deposit, weekly, daily, duration, cpu, battery, camera, screen, imgUrl) {
+            document.getElementById('p-title').innerText = "Galaxy " + title;
+            document.getElementById('p-storage').innerText = storage;
+            document.getElementById('p-price').innerText = price;
+            document.getElementById('p-deposit').innerText = deposit;
+            document.getElementById('p-weekly').innerText = weekly;
+            document.getElementById('p-daily').innerText = daily;
+            document.getElementById('p-duration').innerText = duration;
+            document.getElementById('p-cpu').innerText = cpu;
+            document.getElementById('p-battery').innerText = battery;
+            document.getElementById('p-camera').innerText = camera;
+            document.getElementById('p-screen').innerText = screen;
+
+            const pCurrency = document.getElementById('p-currency');
+            const pDepCurrency = document.getElementById('p-dep-currency');
+            const pWeekCurrency = document.getElementById('p-week-currency');
+            const pDailyCurrency = document.getElementById('p-daily-currency');
+
+            if(price === 'Sur demande') {
+                pCurrency.style.display = 'none';
+                pDepCurrency.style.display = 'none';
+                pWeekCurrency.style.display = 'none';
+                pDailyCurrency.style.display = 'none';
+            } else {
+                pCurrency.style.display = 'inline';
+                pDepCurrency.style.display = 'inline';
+                pWeekCurrency.style.display = 'inline';
+                pDailyCurrency.style.display = 'inline';
+            }
+
+            const img = document.getElementById('p-img');
+            img.src = imgUrl;
+
+            const message = encodeURIComponent(`Bonjour Watu Sim, je suis intéressé par le Galaxy ${title} (${storage}) à crédit. Prix: ${price}. Caution: ${deposit}.`);
+            document.getElementById('p-whatsapp').href = `https://wa.me/243992804148?text=${message}`;
+
+            goToPage('product-page');
+        }
+    </script>
+</body>
+</html>
